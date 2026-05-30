@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}AI Symptom Checker - AcuMeds{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-brain"></i> AI Medicine Recommendation System
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="lead mb-4">
+                    Describe your symptoms and our AI system will recommend suitable medicines.
+                </p>
+
+                <div class="alert alert-info">
+                    <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> You can search by typing symptoms like:
+                    <br>
+                    <code>cold</code>, <code>fever</code>, <code>cough</code>, <code>headache</code>, 
+                    <code>heartburn</code>, <code>allergy</code>, <code>weakness</code>, etc.
+                </div>
+
+                <form method="POST" action="{{ url_for('recommendation.get_recommendation') }}">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="symptom_title" class="form-label"><strong>Symptoms Title</strong></label>
+                            <input type="text" id="symptom_title" name="symptom_title" class="form-control" placeholder="Short title for these symptoms (e.g. 'High fever and cough')">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="symptoms" class="form-label">
+                            <strong>Describe Your Symptoms</strong>
+                        </label>
+                        <textarea class="form-control" id="symptoms" name="symptoms" rows="5" 
+                                  placeholder="Example: I have a high fever and persistent cough for 3 days..." 
+                                  required></textarea>
+                        <small class="form-text text-muted">
+                            Be as detailed as possible for better recommendations.
+                        </small>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-stethoscope"></i> Get Recommendations
+                    </button>
+                    
+                </form>
+
+                <hr class="my-4">
+
+                <h5>Common Symptom Keywords</h5>
+                <div class="mb-3">
+                    {% if symptom_keywords %}
+                        {% for keyword in symptom_keywords|sort %}
+                            <span class="badge bg-light text-dark me-2">{{ keyword }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="alert alert-warning mt-4">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Disclaimer:</strong> This AI system provides general recommendations only. 
+                    Always consult a healthcare professional before taking any medicine. This is not a substitute for medical advice.
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <a href="{{ url_for('recommendation.recommendation_history') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-history"></i> View My Recommendations History
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

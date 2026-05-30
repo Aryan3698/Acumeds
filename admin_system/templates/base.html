@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AcuMeds Admin Portal{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e40af;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning: #f59e0b;
+            --info: #0891b2;
+        }
+        
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+        
+        .sidebar {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            min-height: 100vh;
+        }
+        
+        .sidebar .nav-link {
+            color: #4b5563;
+            border-left: 3px solid transparent;
+            margin: 5px 0;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: #f0f9ff;
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+        
+        .sidebar .nav-section {
+            padding-top: 15px;
+            margin-top: 15px;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        .sidebar .nav-section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #9ca3af;
+            text-transform: uppercase;
+            padding: 10px 15px;
+            margin: 0;
+        }
+        
+        .main-content {
+            padding: 20px;
+        }
+        
+        .page-header {
+            margin-bottom: 30px;
+        }
+        
+        .page-header h1 {
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+        
+        .page-header .text-muted {
+            font-size: 0.95rem;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%);
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            font-weight: 600;
+        }
+        
+        .stat-card {
+            border-left: 4px solid var(--primary);
+            background: white;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card.success {
+            border-left-color: var(--success);
+        }
+        
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+        
+        .stat-card.danger {
+            border-left-color: var(--danger);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .stat-card.success .stat-value {
+            color: var(--success);
+        }
+        
+        .stat-card.warning .stat-value {
+            color: var(--warning);
+        }
+        
+        .stat-card.danger .stat-value {
+            color: var(--danger);
+        }
+        
+        .badge {
+            padding: 6px 12px;
+            font-weight: 500;
+            border-radius: 20px;
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+        }
+        
+        .alert {
+            border: none;
+            border-radius: 8px;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background-color: #f3f4f6;
+            border-bottom: 2px solid #e5e7eb;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: #f9fafb;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -300px;
+                width: 300px;
+                height: 100vh;
+                transition: left 0.3s;
+                z-index: 1000;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard.index') }}">
+                <i class="fas fa-shield-alt"></i> AcuMeds Admin
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i> {{ "User" }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="http://localhost:5000" target="_blank">🏪 Pharmacy Portal</a></li>
+                            <li><a class="dropdown-item" href="http://localhost:5001" target="_blank">🛍️ Shopkeeper Portal</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            
+                        </ul>
+                    </li>
+                    
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            
+            <nav class="col-md-2 d-md-block sidebar bg-light">
+                <div class="position-sticky pt-3">
+                    <nav class="nav flex-column">
+                        <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+                            <i class="fas fa-chart-line"></i> Dashboard
+                        </a>
+                        
+                        <div class="nav-section">
+                            <h6 class="nav-section-title">Manage</h6>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.shopkeepers' %}active{% endif %}" href="{{ url_for('dashboard.shopkeepers') }}">
+                                <i class="fas fa-store"></i> Shopkeepers
+                                <span class="badge bg-warning float-end">Verify</span>
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.medicines' %}active{% endif %}" href="{{ url_for('dashboard.medicines') }}">
+                                <i class="fas fa-pills"></i> Medicines
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.medicine_importer' %}active{% endif %}" href="{{ url_for('dashboard.medicine_importer') }}">
+                                <i class="fas fa-download"></i> Import Medicines
+                                <span class="badge bg-success float-end">FREE API</span>
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.orders' %}active{% endif %}" href="{{ url_for('dashboard.orders') }}">
+                                <i class="fas fa-box"></i> Orders
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.ratings' %}active{% endif %}" href="{{ url_for('dashboard.ratings') }}">
+                                <i class="fas fa-star"></i> Ratings
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.users' %}active{% endif %}" href="{{ url_for('dashboard.users') }}">
+                                <i class="fas fa-users"></i> Users
+                            </a>
+                        </div>
+
+                        <div class="nav-section">
+                            <h6 class="nav-section-title">Delivery</h6>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.delivery_agents' %}active{% endif %}" href="{{ url_for('dashboard.delivery_agents') }}">
+                                <i class="fas fa-truck"></i> Delivery Agents
+                            </a>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.orders' %}active{% endif %}" href="{{ url_for('dashboard.orders') }}">
+                                <i class="fas fa-route"></i> Delivery Orders
+                            </a>
+                        </div>
+                        
+                        <div class="nav-section">
+                            <h6 class="nav-section-title">Reports</h6>
+                            <a class="nav-link {% if request.endpoint == 'dashboard.analytics' %}active{% endif %}" href="{{ url_for('dashboard.analytics') }}">
+                                <i class="fas fa-chart-bar"></i> Analytics
+                            </a>
+                        </div>
+                    </nav>
+                </div>
+            </nav>
+            
+
+            <!-- Main Content -->
+            <main class="col-md-10 ms-sm-auto px-md-4">
+                {% block content %}
+                    
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                <div class="alert alert-{% if category == 'danger' %}danger{% elif category == 'success' %}success{% elif category == 'warning' %}warning{% else %}info{% endif %} alert-dismissible fade show mt-3" role="alert">
+                                    {% if category == 'success' %}<i class="fas fa-check-circle"></i>{% elif category == 'danger' %}<i class="fas fa-exclamation-circle"></i>{% endif %}
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

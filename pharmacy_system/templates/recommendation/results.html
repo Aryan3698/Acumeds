@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendation Results - AcuMeds{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-check-circle"></i> Recommended Medicines
+                </h4>
+            </div>
+            <div class="card-body">
+                <h5>Your Symptoms:</h5>
+                <p class="lead text-muted mb-4">{{ symptoms }}</p>
+
+                <hr>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5 class="mb-3">
+                            Recommended Medicines 
+                            <span class="badge bg-success">{{ medicines|length }}</span>
+                        </h5>
+
+                        {% if medicines %}
+                            <div class="row">
+                                {% for item in medicines %}
+                                {% set rec_index = loop.index0 %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-success">
+                                        <div class="card-header bg-success text-white">
+                                            <h5 class="mb-0">{{ item.medicine.name }}</h5>
+                                        </div>
+                                        <div class="px-3 pt-3">
+                                            <div class="border rounded bg-light d-flex align-items-center justify-content-center" style="height: 170px; overflow: hidden;">
+                                                {% if item.medicine.image %}
+                                                    {% if item.medicine.image.startswith('http://') or item.medicine.image.startswith('https://') %}
+                                                        <img src="{{ item.medicine.image }}"
+                                                             alt="{{ item.medicine.name }}"
+                                                             style="max-width: 100%; max-height: 100%; object-fit: contain; padding: 10px;">
+                                                    {% else %}
+                                                        <img src="{{ url_for('static', filename=item.medicine.image) }}"
+                                                             alt="{{ item.medicine.name }}"
+                                                             style="max-width: 100%; max-height: 100%; object-fit: contain; padding: 10px;">
+                                                    {% endif %}
+                                                {% else %}
+                                                    <small class="text-muted">No image available</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="card-text">
+                                                <small class="text-muted">{{ item.medicine.category }}</small>
+                                            </p>
+                                            <p class="card-text">{{ item.medicine.description or 'No description available.' }}</p>
+                                            
+                                            <h6>Why recommended:</h6>
+                                            <ul class="small">
+                                                {% for reason in item.reasons %}
+                                                    <li>{{ reason }}</li>
+                                                {% endfor %}
+                                            </ul>
+
+                                            <p class="card-text mt-3">
+                                                {% if item.display_price is not none %}
+                                                    <strong class="text-success">
+                                                        {% if item.shop_options and item.shop_options|length > 1 %}
+                                                            From ₹{{ "%.2f"|format(item.display_price) }}
+                                                        {% else %}
+                                                            ₹{{ "%.2f"|format(item.display_price) }}
+                                                        {% endif %}
+                                                    </strong>
+                                                {% endif %}
+                                            </p>
+
+                                            {% if item.medicine.requires_prescription %}
+                                                <span class="badge bg-warning mb-2">Requires Prescription</span>
+                                            {% endif %}
+
+                                            <div class="d-grid gap-2">
+                                                {% if item.shop_options %}
+                                                    <form method="POST" action="{{ url_for('cart.add_to_cart', medicine_id=item.default_option.medicine_id if item.default_option else item.medicine.id) }}" class="rec-cart-form">
+                                                        <div class="card border-info mb-2">
+                                                            <div class="card-header bg-info text-white py-2">
+                                                                <small class="fw-bold"><i class="fas fa-store"></i> Select a Shop</small>
+                                                            </div>
+                                                            <div class="card-body p-2">
+                                                                {% for shop_info in item.shop_options %}
+                                                                    {% set shop_dom_id = 'rec' ~ rec_index ~ '-shop' ~ (shop_info.shopkeeper.id if shop_info.shopkeeper else ('platform-' ~ shop_info.medicine_id)) %}
+                                                                    <div class="form-check border rounded p-2 mb-2 rec-shop-option">
+                                                                        <input class="form-check-input rec-shop-radio" type="radio" name="shopkeeper_id"
+                                                                               id="{{ shop_dom_id }}"
+                                                                               value="{{ shop_info.shopkeeper.id if shop_info.shopkeeper else '' }}"
+                                                                               data-medicine-id="{{ shop_info.medicine_id }}"
+                                                                               data-stock="{{ shop_info.stock }}"
+                                                                               {% if item.default_option and shop_info.medicine_id == item.default_option.medicine_id %}checked{% endif %}
+                                                                               {% if shop_info.stock <= 0 %}disabled{% endif %}>
+                                                                        <label class="form-check-label w-100" for="{{ shop_dom_id }}">
+                                                                            <div class="d-flex justify-content-between align-items-start">
+                                                                                <div>
+                                                                                    <strong>{{ shop_info.shopkeeper.shop_name if shop_info.shopkeeper else 'AcuMeds Warehouse' }}</strong>
+                                                                                    {% if shop_info.trust %}
+                                                                                        <span class="badge bg-{{ shop_info.trust.badge_class }} ms-1">Trust {{ shop_info.trust.score }}/99</span>
+                                                                                    {% endif %}
+                                                                                    {% if shop_info.shopkeeper and shop_info.shopkeeper.city %}
+                                                                                        <br>
+                                                                                        <small class="text-muted"><i class="fas fa-map-marker-alt"></i> {{ shop_info.shopkeeper.city }}</small>
+                                                                                    {% elif not shop_info.shopkeeper %}
+                                                                                        <br>
+                                                                                        <small class="text-muted"><i class="fas fa-warehouse"></i> Platform inventory</small>
+                                                                                    {% endif %}
+                                                                                    {% if shop_info.trust %}
+                                                                                        <br>
+                                                                                        <small class="text-muted">{{ shop_info.trust.tier }}</small>
+                                                                                    {% endif %}
+                                                                                </div>
+                                                                                <div class="text-end">
+                                                                                    <div class="fw-bold text-success">₹{{ "%.2f"|format(shop_info.price) }}</div>
+                                                                                    {% if shop_info.stock > 0 %}
+                                                                                        <small class="text-muted">{{ shop_info.stock }} in stock</small>
+                                                                                    {% else %}
+                                                                                        <small class="text-danger">Out of stock</small>
+                                                                                    {% endif %}
+                                                                                </div>
+                                                                            </div>
+                                                                        </label>
+                                                                    </div>
+                                                                {% endfor %}
+                                                            </div>
+                                                        </div>
+
+                                                        {% if item.has_in_stock %}
+                                                            <div class="mb-2">
+                                                                <label class="form-label small fw-bold">Quantity</label>
+                                                                <div class="input-group input-group-sm">
+                                                                    <button class="btn btn-outline-secondary rec-qty-btn" type="button" data-delta="-1">
+                                                                        <i class="fas fa-minus"></i>
+                                                                    </button>
+                                                                    <input type="number" name="quantity" value="1" min="1"
+                                                                           max="{{ item.default_option.stock if item.default_option else 1 }}"
+                                                                           class="form-control text-center fw-bold rec-qty">
+                                                                    <button class="btn btn-outline-secondary rec-qty-btn" type="button" data-delta="1">
+                                                                        <i class="fas fa-plus"></i>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                            <button type="submit" class="btn btn-success btn-sm w-100">
+                                                                <i class="fas fa-shopping-cart"></i> Add to Cart
+                                                            </button>
+                                                        {% else %}
+                                                            <span class="badge bg-danger text-center p-2">Out of Stock</span>
+                                                        {% endif %}
+                                                    </form>
+                                                {% else %}
+                                                    <span class="small text-muted text-center">No verified shops available for this medicine.</span>
+                                                {% endif %}
+                                                <a href="{{ url_for('medicine.view_medicine', medicine_id=item.medicine.id) }}" 
+                                                   class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-eye"></i> View Details
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">Recommendation Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Matched Symptoms:</strong></p>
+                                <div class="mb-3">
+                                    {% if result.symptoms_matched %}
+                                        {% for symptom in result.symptoms_matched %}
+                                            <span class="badge bg-info me-2 mb-2">{{ symptom }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+
+                                <p><strong>Confidence:</strong></p>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ result.confidence }}%;" 
+                                         aria-valuenow="{{ result.confidence }}" aria-valuemin="0" aria-valuemax="100">
+                                        {{ result.confidence }}%
+                                    </div>
+                                </div>
+
+                                <hr>
+
+                                <div class="alert alert-warning alert-sm p-3">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>Important:</strong>
+                                    <p class="small mb-0 mt-2">
+                                        This is an AI-powered recommendation system. 
+                                        Always consult with a qualified healthcare professional 
+                                        before taking any medication.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card border-primary mt-3">
+                            <div class="card-body text-center">
+                                <a href="{{ url_for('recommendation.recommendation_form') }}" class="btn btn-success btn-sm w-100 mb-2">
+                                    <i class="fas fa-redo"></i> New Recommendation
+                                </a>
+                                {% if recommendation_id %}
+                                    <a href="{{ url_for('recommendation.recommendation_report_view', rec_id=recommendation_id) }}" target="_blank" class="btn btn-outline-primary btn-sm w-100 mb-2">
+                                        <i class="fas fa-file-alt"></i> View Report
+                                    </a>
+                                    <a href="{{ url_for('recommendation.recommendation_report_pdf', rec_id=recommendation_id) }}" class="btn btn-primary btn-sm w-100">
+                                        <i class="fas fa-file-pdf"></i> Download PDF
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.rec-cart-form').forEach(function(form) {
+        const qtyInput = form.querySelector('.rec-qty');
+
+        function syncSelectedShop() {
+            const selected = form.querySelector('.rec-shop-radio:checked');
+            if (!selected) {
+                return;
+            }
+
+            const options = form.querySelectorAll('.rec-shop-option');
+            options.forEach(function(option) {
+                option.classList.remove('border-info', 'bg-light');
+            });
+            const selectedOption = selected.closest('.rec-shop-option');
+            if (selectedOption) {
+                selectedOption.classList.add('border-info', 'bg-light');
+            }
+
+            const maxStock = parseInt(selected.dataset.stock || '0', 10);
+            const medicineId = selected.dataset.medicineId;
+            if (medicineId) {
+                form.action = `/cart/add/${medicineId}`;
+            }
+
+            if (qtyInput) {
+                const safeMax = Math.max(1, maxStock);
+                qtyInput.max = safeMax;
+                const currentValue = parseInt(qtyInput.value || '1', 10);
+                if (currentValue > safeMax) {
+                    qtyInput.value = safeMax;
+                }
+            }
+        }
+
+        form.querySelectorAll('.rec-shop-radio').forEach(function(radio) {
+            radio.addEventListener('change', syncSelectedShop);
+        });
+
+        form.querySelectorAll('.rec-qty-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                if (!qtyInput) {
+                    return;
+                }
+                const delta = parseInt(button.dataset.delta || '0', 10);
+                const maxValue = parseInt(qtyInput.max || '1', 10);
+                const minValue = parseInt(qtyInput.min || '1', 10);
+                let current = parseInt(qtyInput.value || '1', 10);
+                current = current + delta;
+                current = Math.min(maxValue, Math.max(minValue, current));
+                qtyInput.value = current;
+            });
+        });
+
+        syncSelectedShop();
+    });
+});
+</script>
+{% endblock %}

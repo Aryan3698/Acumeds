@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Orders Management - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="page-header mt-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="fas fa-box"></i> Orders Management</h1>
+            <p class="text-muted">Track and manage all customer orders</p>
+        </div>
+        <div>
+            <span class="badge bg-primary me-2">
+                <i class="fas fa-list"></i> {{ total_orders }} Total
+            </span>
+            <span class="badge bg-warning">
+                <i class="fas fa-hourglass-end"></i> {{ pending_orders }} Pending
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Filter and Search -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('dashboard.orders') }}" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" class="form-control" name="search" placeholder="Search by order ID or customer..."
+                    value="{{ request.args.get('search', '') }}">
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" name="status" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    <option value="Pending" {% if request.args.get('status') == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Confirmed" {% if request.args.get('status') == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                    <option value="Ready" {% if request.args.get('status') == 'Ready' %}selected{% endif %}>Ready</option>
+                    <option value="Processing" {% if request.args.get('status') == 'Processing' %}selected{% endif %}>Processing</option>
+                    <option value="Shipped" {% if request.args.get('status') == 'Shipped' %}selected{% endif %}>Shipped</option>
+                    <option value="Delivered" {% if request.args.get('status') == 'Delivered' %}selected{% endif %}>Delivered</option>
+                    <option value="Cancelled" {% if request.args.get('status') == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders Table -->
+{% if orders %}
+<div class="table-responsive card">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr>
+                <th width="12%">Order ID</th>
+                <th width="18%">Customer</th>
+                <th width="15%">Date</th>
+                <th width="12%">Amount</th>
+                <th width="12%">Items</th>
+                <th width="16%">Status</th>
+                <th width="18%">Delivery</th>
+                <th width="12%">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>
+                    <strong>#{{ order.id }}</strong>
+                </td>
+                <td>
+                    {{ order.user.full_name or order.user.username }}
+                    <br/>
+                    <small class="text-muted">{{ order.user.email }}</small>
+                </td>
+                <td>
+                    <small>{{ order.order_date.strftime('%d-%m-%Y') }}</small>
+                    <br/>
+                    <small class="text-muted">{{ order.order_date.strftime('%H:%M') }}</small>
+                </td>
+                <td>
+                    <strong>₹{{ order.total_amount }}</strong>
+                </td>
+                <td>
+                    <span class="badge bg-info">{{ order.items|length }} items</span>
+                </td>
+                <td>
+                    <span class="badge bg-{% if order.status == 'Pending' %}warning{% elif order.status == 'Confirmed' %}primary{% elif order.status == 'Ready' %}info{% elif order.status == 'Processing' %}secondary{% elif order.status == 'Shipped' %}primary{% elif order.status == 'Delivered' %}success{% elif order.status == 'Cancelled' %}danger{% else %}secondary{% endif %}">
+                        {{ order.status }}
+                    </span>
+                    <div class="small text-muted">Updated by shopkeeper</div>
+                </td>
+                <td>
+                    {% if order.delivery %}
+                        <div class="small">
+                            <strong>{{ order.delivery.delivery_agent.user.full_name or order.delivery.delivery_agent.user.username }}</strong>
+                        </div>
+                        <span class="badge bg-{% if order.delivery.status == 'Delivered' %}success{% elif order.delivery.status == 'Out for Delivery' %}info{% else %}secondary{% endif %}">
+                            {{ order.delivery.status }}
+                        </span>
+                    {% else %}
+                        <span class="text-muted small">Unassigned</span>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('dashboard.assign_delivery', order_id=order.id) }}" class="d-flex gap-2 mt-2">
+                        <select name="delivery_agent_id" class="form-select form-select-sm">
+                            <option value="">Select agent</option>
+                            {% for agent in delivery_agents %}
+                                <option value="{{ agent.id }}" {% if order.delivery and order.delivery.delivery_agent_id == agent.id %}selected{% endif %}>
+                                    {{ agent.user.full_name or agent.user.username }}{% if agent.city %} ({{ agent.city }}){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Assign</button>
+                    </form>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" 
+                        data-bs-target="#detailsModal{{ order.id }}" title="View Details">
+                        <i class="fas fa-eye"></i> View
+                    </button>
+                </td>
+            </tr>
+
+            <!-- Order Details Modal -->
+            <div class="modal fade" id="detailsModal{{ order.id }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Order #{{ order.id }} Details</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <h6>Customer Information</h6>
+                                    <p>
+                                        <strong>{{ order.user.full_name or order.user.username }}</strong><br/>
+                                        {{ order.user.email }}<br/>
+                                        <span class="badge bg-secondary">{{ order.user.role }}</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Order Information</h6>
+                                    <p>
+                                        <strong>Order ID:</strong> #{{ order.id }}<br/>
+                                        <strong>Date:</strong> {{ order.order_date.strftime('%d-%m-%Y %H:%M') }}<br/>
+                                        <strong>Status:</strong>
+                                        <span class="badge bg-{% if order.status == 'Pending' %}warning{% elif order.status == 'Confirmed' %}primary{% elif order.status == 'Ready' %}info{% elif order.status == 'Processing' %}secondary{% elif order.status == 'Shipped' %}primary{% elif order.status == 'Delivered' %}success{% elif order.status == 'Cancelled' %}danger{% else %}secondary{% endif %}">
+                                            {{ order.status }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            {% if order.delivery %}
+                            <div class="mb-4">
+                                <h6>Delivery Assignment</h6>
+                                <p class="mb-1">
+                                    <strong>Agent:</strong> {{ order.delivery.delivery_agent.user.full_name or order.delivery.delivery_agent.user.username }}
+                                </p>
+                                <p class="mb-1">
+                                    <strong>Status:</strong> {{ order.delivery.status }}
+                                </p>
+                                <p class="mb-0 text-muted">
+                                    <strong>OTP:</strong> {{ order.delivery.otp_code or '-' }}
+                                </p>
+                            </div>
+                            {% endif %}
+
+                            <h6>Items</h6>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Medicine</th>
+                                        <th>Qty</th>
+                                        <th>Price</th>
+                                        <th>Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in order.items %}
+                                    <tr>
+                                        <td>{{ item.medicine.name }}</td>
+                                        <td>{{ item.quantity }}</td>
+                                        <td>₹{{ item.medicine.price }}</td>
+                                        <td>₹{{ item.quantity * item.medicine.price }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th colspan="3" class="text-end">Total:</th>
+                                        <th>₹{{ order.total_amount }}</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+
+                            {% if order.delivery_address %}
+                            <h6>Delivery Address</h6>
+                            <p class="text-muted">
+                                {{ order.delivery_address.address_line }}<br/>
+                                {{ order.delivery_address.city }}, {{ order.delivery_address.state }} {{ order.delivery_address.postal_code }}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if orders|length >= 20 %}
+<nav class="mt-4" aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        <li class="page-item"><a class="page-link" href="#">Previous</a></li>
+        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+        <li class="page-item"><a class="page-link" href="#">2</a></li>
+        <li class="page-item"><a class="page-link" href="#">Next</a></li>
+    </ul>
+</nav>
+{% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        padding: 20px 0;
+        border-bottom: 2px solid #f0f0f0;
+    }
+    .form-select-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}

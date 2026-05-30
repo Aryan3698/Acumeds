@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout - AcuMeds{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-credit-card"></i> Checkout</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Multi-Vendor Orders Grouped by Shop -->
+        {% if items_by_shop %}
+            {% for shop_id, shop_data in items_by_shop.items() %}
+                {% set shopkeeper = shop_data['shopkeeper'] %}
+                {% set items = shop_data['items'] %}
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header" style="background-color: #007bff; color: white;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-store"></i> 
+                                    {{ shopkeeper.shop_name if shopkeeper else 'Unknown Shop' }}
+                                </h6>
+                                {% if shopkeeper %}
+                                    <small>{{ shopkeeper.city or 'City not provided' }} | {{ shopkeeper.phone or 'Phone not provided' }}</small>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-light text-dark">Order #{{ shop_id }}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr style="border-top: none;">
+                                    <th>Medicine</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                <tr>
+                                    <td><strong>{{ item.medicine.name }}</strong></td>
+                                    <td>₹{{ "%.2f"|format(item.medicine.price) }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>₹{{ "%.2f"|format(item.get_total()) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div class="alert alert-light mb-0">
+                            <div class="d-flex justify-content-between">
+                                <strong>Shop Subtotal:</strong>
+                                <strong class="text-primary">₹{{ "%.2f"|format(shop_totals[shop_id]) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Shipping Address</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Name:</strong> {{ current_user.full_name }}</p>
+                <p><strong>Phone:</strong> {{ current_user.phone or 'Not provided' }}</p>
+                <p><strong>Address:</strong> {{ current_user.address or 'Not provided' }}</p>
+                <a href="{{ url_for('main_bp_final_unique.profile') }}" class="btn btn-sm btn-outline-primary">Update Address</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Order Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    {% set grand_subtotal = total %}
+                    <div class="d-flex justify-content-between">
+                        <span>Subtotal (All Shops):</span>
+                        <span>₹{{ "%.2f"|format(grand_subtotal) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Shipping:</span>
+                        <span>Free</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Tax (5%):</span>
+                        <span>₹{{ "%.2f"|format(grand_subtotal * 0.05) }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total Amount:</strong>
+                        <strong class="text-success">₹{{ "%.2f"|format(grand_subtotal * 1.05) }}</strong>
+                    </div>
+                </div>
+
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Payment Method</strong></label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" id="pay_cod" value="Cash on Delivery" checked>
+                            <label class="form-check-label" for="pay_cod">Cash on Delivery</label>
+                        </div>
+
+                        {% if payment_gateway_enabled %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" id="pay_upi" value="UPI / Card">
+                            <label class="form-check-label" for="pay_upi">UPI / Card (Paytm)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" id="pay_netbank" value="Netbanking">
+                            <label class="form-check-label" for="pay_netbank">Netbanking (Paytm)</label>
+                        </div>
+                        {% else %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" id="pay_upi" value="UPI / Card" {% if not manual_upi_enabled %}disabled{% endif %}>
+                            <label class="form-check-label {% if not manual_upi_enabled %}text-muted{% endif %}" for="pay_upi">
+                                {% if manual_upi_enabled %}UPI (Manual){% else %}UPI - Not configured{% endif %}
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" id="pay_netbank" disabled>
+                            <label class="form-check-label text-muted" for="pay_netbank">Netbanking (Paytm) - Not configured</label>
+                        </div>
+                        {% if manual_upi_enabled %}
+                        <small class="text-muted d-block ms-4">Paytm is not configured. UPI payments will continue via Manual UPI.</small>
+                        {% endif %}
+                        {% endif %}
+
+                        {% if manual_upi_enabled and payment_gateway_enabled %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" id="pay_manual_upi" value="UPI (Manual)">
+                            <label class="form-check-label" for="pay_manual_upi">UPI (Manual) - Pay to UPI ID</label>
+                        </div>
+                        {% elif not manual_upi_enabled %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" id="pay_manual_upi" disabled>
+                            <label class="form-check-label text-muted" for="pay_manual_upi">UPI (Manual) - Not configured</label>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 btn-lg mb-2">
+                        <i class="fas fa-lock"></i> Place Order
+                    </button>
+                </form>
+                <a href="{{ url_for('cart.view_cart') }}" class="btn btn-outline-secondary w-100">
+                    <i class="fas fa-arrow-left"></i> Back to Cart
+                </a>
+            </div>
+        </div>
+
+        <div class="alert alert-info mt-3">
+            <i class="fas fa-info-circle"></i>
+            <strong>Estimated Delivery:</strong><br>
+            <small>5-7 business days after confirmation</small>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Status - AcuMeds{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body text-center p-5">
+                {% if order.payment_status == 'Paid' %}
+                    <div class="status-icon success">OK</div>
+                    <h2 class="mb-2">Payment Successful</h2>
+                    <p class="text-muted">Your payment for order #{{ order.id }} was successful.</p>
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-success">
+                            View Order
+                        </a>
+                        <a href="{{ url_for('order.view_order', order_id=order.id) }}#rate-medicines" class="btn btn-outline-success">
+                            Rate Medicines
+                        </a>
+                        <a href="{{ url_for('medicine.list_medicines') }}" class="btn btn-outline-primary">
+                            Continue Shopping
+                        </a>
+                    </div>
+                {% elif order.payment_status == 'Failed' %}
+                    <div class="status-icon danger">X</div>
+                    <h2 class="mb-2">Payment Failed</h2>
+                    <p class="text-muted">Your payment did not go through. Please try again.</p>
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <a href="{{ url_for('order.pay_order', order_id=order.id) }}" class="btn btn-danger">
+                            Try Again
+                        </a>
+                        <a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-outline-secondary">
+                            View Order
+                        </a>
+                    </div>
+                {% elif order.payment_status == 'Pending Verification' %}
+                    <div class="status-icon pending">...</div>
+                    <h2 class="mb-2">Payment Submitted</h2>
+                    <p class="text-muted">We have received your payment request and will verify it shortly.</p>
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-outline-primary">
+                            View Order
+                        </a>
+                        <a href="{{ url_for('order.order_history') }}" class="btn btn-outline-secondary">
+                            Order History
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="status-icon pending">...</div>
+                    <h2 class="mb-2">Payment Pending</h2>
+                    <p class="text-muted">We are verifying your payment. Refresh this page in a moment.</p>
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-outline-primary">
+                            View Order
+                        </a>
+                        <a href="{{ url_for('order.order_history') }}" class="btn btn-outline-secondary">
+                            Order History
+                        </a>
+                    </div>
+                {% endif %}
+
+                <div class="mt-4">
+                    <div class="text-muted small">Payment Method: {{ order.payment_method or 'Cash on Delivery' }}</div>
+                    {% if order.payment_reference %}
+                    <div class="text-muted small">UTR / Transaction ID: {{ order.payment_reference }}</div>
+                    {% endif %}
+                    <div class="text-muted small">Total Amount: Rs. {{ "%.2f"|format(order.total_amount * 1.05) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.status-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.status-icon.success {
+    background: #dcfce7;
+    color: #166534;
+    border: 2px solid #86efac;
+}
+
+.status-icon.danger {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 2px solid #fecaca;
+}
+
+.status-icon.pending {
+    background: #e0f2fe;
+    color: #0c4a6e;
+    border: 2px solid #bae6fd;
+}
+</style>
+{% endblock %}

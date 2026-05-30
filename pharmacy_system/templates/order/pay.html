@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Pay Order - AcuMeds{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Pay for Order #{{ order.id }}</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <p><strong>Amount:</strong> ₹{{ "%.2f"|format(order.total_amount * 1.05) }}</p>
+        <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+        <p><strong>Payment Status:</strong> {{ order.payment_status or 'Pending' }}</p>
+    </div>
+</div>
+
+{% if manual_upi %}
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="text-muted mb-3">Pay using your UPI app and then confirm below.</p>
+        <div class="alert alert-light border">
+            <div><strong>UPI ID:</strong> {{ manual_upi.upi_id }}</div>
+            <div><strong>Name:</strong> {{ manual_upi.upi_name }}</div>
+            <div><strong>Amount:</strong> ₹{{ manual_upi.amount }}</div>
+        </div>
+        <div class="text-center mb-3">
+            {% if manual_upi.qr_data_url %}
+            <img class="img-fluid border rounded p-2" alt="UPI QR code" src="{{ manual_upi.qr_data_url }}">
+            <small class="text-muted d-block mt-2">If the button does not open, scan this QR code in your UPI app.</small>
+            {% else %}
+            <small class="text-muted d-block mt-2">QR code is not available. Use the UPI ID or link below.</small>
+            {% endif %}
+        </div>
+        <a class="btn btn-outline-primary w-100 mb-2" href="{{ manual_upi.upi_link }}">
+            Open UPI App
+        </a>
+        <button class="btn btn-outline-secondary w-100 mb-2" type="button" id="copy-upi-id">
+            Copy UPI ID
+        </button>
+        <button class="btn btn-outline-secondary w-100 mb-3" type="button" id="copy-upi-link">
+            Copy UPI Link
+        </button>
+        <form method="POST" action="{{ url_for('order.manual_upi_submit', order_id=order.id) }}">
+            <div class="mb-3">
+                <label for="payment_reference" class="form-label">UTR / Transaction ID</label>
+                <input type="text" class="form-control" id="payment_reference" name="payment_reference" placeholder="Enter UTR / Transaction ID" required>
+            </div>
+            <button class="btn btn-success w-100">
+                I Have Paid
+            </button>
+        </form>
+        <small class="text-muted d-block mt-3">Payments are verified manually and may take time to confirm.</small>
+    </div>
+</div>
+<script>
+    (function initManualUpi() {
+        var upiId = {{ manual_upi.upi_id | tojson }};
+        var upiLink = {{ manual_upi.upi_link | tojson }};
+
+        function copyText(text, message) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() {
+                    alert(message);
+                });
+                return;
+            }
+
+            var input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            alert(message);
+        }
+
+        var copyIdBtn = document.getElementById('copy-upi-id');
+        if (copyIdBtn) {
+            copyIdBtn.addEventListener('click', function() {
+                copyText(upiId, 'UPI ID copied to clipboard.');
+            });
+        }
+
+        var copyLinkBtn = document.getElementById('copy-upi-link');
+        if (copyLinkBtn) {
+            copyLinkBtn.addEventListener('click', function() {
+                copyText(upiLink, 'UPI link copied to clipboard.');
+            });
+        }
+    })();
+</script>
+{% else %}
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="text-muted mb-3">Complete your payment securely with Paytm (UPI, Card, or Netbanking).</p>
+        <button class="btn btn-success w-100" id="paytm-pay-btn">
+            Pay Now with Paytm
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-outline-secondary">Back to Order</a>
+
+{% if paytm %}
+<script type="application/javascript" src="{{ paytm.checkout_js_url }}"></script>
+<script>
+    (function initPaytm() {
+        var payBtn = document.getElementById('paytm-pay-btn');
+        if (!payBtn) {
+            return;
+        }
+
+        var config = {
+            root: "",
+            flow: "DEFAULT",
+            data: {
+                orderId: "{{ paytm.order_id }}",
+                token: "{{ paytm.txn_token }}",
+                tokenType: "TXN_TOKEN",
+                amount: "{{ paytm.amount }}"
+            },
+            handler: {
+                notifyMerchant: function(eventName, data) {
+                    if (window.console) {
+                        console.log(eventName, data);
+                    }
+                }
+            }
+        };
+
+        payBtn.addEventListener('click', function() {
+            if (window.Paytm && window.Paytm.CheckoutJS) {
+                window.Paytm.CheckoutJS.init(config).then(function() {
+                    window.Paytm.CheckoutJS.invoke();
+                });
+            } else {
+                alert('Paytm is not available right now. Please try again.');
+            }
+        });
+    })();
+</script>
+{% endif %}
+
+{% endblock %}

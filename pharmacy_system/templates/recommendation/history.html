@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendation History - AcuMeds{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-history"></i> My Recommendation History</h1>
+
+{% if recommendations %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Symptoms</th>
+                            <th>Recommendations Count</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in recommendations %}
+                        <tr>
+                            <td>{{ rec.recommendation_date.strftime('%m/%d/%Y %H:%M') }}</td>
+                            <td>{{ rec.symptoms[:60] }}...</td>
+                            <td>
+                                <span class="badge bg-success">{{ rec.parsed_medicines|length }}</span>
+                                {% if rec.parsed_medicines|length == 0 %}
+                                    <span class="badge bg-secondary ms-1">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('recommendation.recommendation_report_view', rec_id=rec.id) }}" class="btn btn-sm btn-info" title="View Details">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                                <form method="POST" action="{{ url_for('recommendation.delete_recommendation', rec_id=rec.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this recommendation?');" title="Delete">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <h4><i class="fas fa-inbox"></i> No Recommendations Yet</h4>
+        <p>You haven't requested any symptom recommendations yet. Start by checking your symptoms!</p>
+        <a href="{{ url_for('recommendation.recommendation_form') }}" class="btn btn-primary">
+            <i class="fas fa-stethoscope"></i> Get Recommendations
+        </a>
+    </div>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('main_bp_final_unique.dashboard') }}" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+{% endblock %}
